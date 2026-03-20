@@ -1,0 +1,2046 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>英语单词学习小助手</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --primary-light: #818cf8;
+            --secondary: #f59e0b;
+            --success: #10b981;
+            --danger: #ef4444;
+            --dark: #1e293b;
+            --dark-secondary: #334155;
+            --glass: rgba(255, 255, 255, 0.08);
+            --glass-border: rgba(255, 255, 255, 0.12);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Noto Sans SC', 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 50%, #1e1b4b 100%);
+            min-height: 100vh;
+            color: #fff;
+        }
+
+        .bg-shape {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(100px);
+            opacity: 0.4;
+            z-index: 0;
+        }
+
+        .bg-shape-1 {
+            width: 400px;
+            height: 400px;
+            background: var(--primary);
+            top: -100px;
+            left: -100px;
+            animation: float 20s ease-in-out infinite;
+        }
+
+        .bg-shape-2 {
+            width: 350px;
+            height: 350px;
+            background: var(--secondary);
+            bottom: -80px;
+            right: -80px;
+            animation: float 15s ease-in-out infinite reverse;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0); }
+            25% { transform: translate(30px, -30px); }
+            50% { transform: translate(-20px, 20px); }
+            75% { transform: translate(20px, 30px); }
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 850px;
+            margin: 0 auto;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        header {
+            text-align: center;
+            padding: 20px 0 15px;
+        }
+
+        header h1 {
+            font-size: 1.6rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #fff 0%, #a5b4fc 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 6px;
+        }
+
+        header p {
+            color: #94a3b8;
+            font-size: 0.85rem;
+        }
+
+        .sync-status {
+            text-align: center;
+            padding: 6px 12px;
+            background: rgba(16, 185, 129, 0.15);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            border-radius: 15px;
+            font-size: 0.75rem;
+            color: var(--success);
+            margin-bottom: 12px;
+            display: inline-block;
+            width: 100%;
+        }
+
+        .stats-bar {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .stat-item {
+            background: var(--glass);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            border-radius: 10px;
+            padding: 8px 14px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--primary-light);
+        }
+
+        .stat-label {
+            font-size: 0.7rem;
+            color: #94a3b8;
+        }
+
+        .card {
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 18px;
+            padding: 20px;
+            margin-bottom: 15px;
+        }
+
+        .group-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        .group-title {
+            font-size: 1rem;
+            color: var(--primary-light);
+            font-weight: 600;
+        }
+
+        .group-progress {
+            font-size: 0.8rem;
+            color: #94a3b8;
+        }
+
+        /* 单词列表：每行一个单词 */
+        .words-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            max-height: 70vh;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+
+        .word-row {
+            display: flex;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            padding: 12px 14px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            border: 1px solid transparent;
+        }
+
+        .word-row:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: var(--primary-light);
+            transform: translateX(3px);
+        }
+
+        /* 状态样式 */
+        .word-row.playing {
+            background: rgba(99, 102, 241, 0.2);
+            border-color: var(--primary);
+        }
+
+        .word-row.show-meaning {
+            background: rgba(245, 158, 11, 0.15);
+            border-color: var(--secondary);
+        }
+
+        .word-row.speak-only {
+            background: rgba(16, 185, 129, 0.15);
+            border-color: var(--success);
+        }
+
+        .word-row.unfamiliar {
+            border-color: var(--danger);
+            background: rgba(239, 68, 68, 0.1);
+        }
+
+        .word-number {
+            width: 24px;
+            height: 24px;
+            background: rgba(99, 102, 241, 0.3);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+            font-weight: 600;
+            margin-right: 10px;
+            flex-shrink: 0;
+        }
+
+        /* 左边：单词 */
+        .word-english {
+            font-size: 1.15rem;
+            font-weight: 600;
+            font-family: 'Poppins', sans-serif;
+            color: #fff;
+            min-width: 90px;
+            margin-right: 12px;
+        }
+
+        /* 中间：音标 */
+        .word-phonetic {
+            font-size: 0.8rem;
+            color: #94a3b8;
+            font-family: 'Poppins', sans-serif;
+            min-width: 90px;
+            margin-right: 12px;
+        }
+
+        /* 右边：中文意思 */
+        .word-chinese {
+            font-size: 1rem;
+            color: var(--secondary);
+            margin-left: auto;
+            min-width: 70px;
+            text-align: right;
+            opacity: 0;
+            transform: translateX(10px);
+            transition: all 0.25s ease;
+            white-space: nowrap;
+        }
+
+        .word-chinese.visible {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        .action-bar {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            padding: 12px 0;
+        }
+
+        .btn {
+            padding: 10px 18px;
+            border-radius: 10px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            border: none;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: #fff;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px -8px rgba(99, 102, 241, 0.6);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            border: 1px solid var(--glass-border);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, var(--success) 0%, #059669 100%);
+            color: #fff;
+        }
+
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px -8px rgba(16, 185, 129, 0.6);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, var(--danger) 0%, #dc2626 100%);
+            color: #fff;
+        }
+
+        .btn-icon {
+            font-size: 1rem;
+        }
+
+        .screens {
+            display: none;
+        }
+
+        .screen.active {
+            display: block;
+            animation: fadeIn 0.4s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .home-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 12px;
+            max-width: 450px;
+            margin: 0 auto;
+        }
+
+        .home-btn {
+            justify-content: center;
+            padding: 16px;
+        }
+
+        /* 复习选择页面 */
+        .review-info {
+            text-align: center;
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            margin-bottom: 15px;
+        }
+
+        .review-info h3 {
+            color: var(--primary-light);
+            margin-bottom: 6px;
+        }
+
+        .review-info p {
+            color: #94a3b8;
+            font-size: 0.8rem;
+        }
+
+        .group-checkboxes {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 15px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .group-checkbox {
+            display: none;
+        }
+
+        .group-checkbox-label {
+            display: inline-flex;
+            align-items: center;
+            padding: 8px 14px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.85rem;
+        }
+
+        .group-checkbox:checked + .group-checkbox-label {
+            background: rgba(99, 102, 241, 0.2);
+            border-color: var(--primary);
+            color: var(--primary-light);
+        }
+
+        .group-checkbox-label:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .select-all-btn {
+            margin-bottom: 10px;
+            font-size: 0.8rem;
+            padding: 6px 12px;
+        }
+
+        /* 测试页面 */
+        .test-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        .test-progress {
+            font-size: 0.8rem;
+            color: #94a3b8;
+        }
+
+        .test-score {
+            font-size: 0.95rem;
+            color: var(--success);
+            font-weight: 600;
+        }
+
+        .test-word-display {
+            text-align: center;
+            padding: 25px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 14px;
+            margin-bottom: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .test-word-display:hover {
+            background: rgba(99, 102, 241, 0.15);
+        }
+
+        .test-word-display.playing {
+            background: rgba(99, 102, 241, 0.2);
+        }
+
+        .test-word-text {
+            font-size: 2rem;
+            font-weight: 700;
+            font-family: 'Poppins', sans-serif;
+            color: #fff;
+        }
+
+        .test-word-hint {
+            font-size: 0.8rem;
+            color: #94a3b8;
+            margin-top: 8px;
+        }
+
+        .test-options {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        .test-option {
+            padding: 14px;
+            font-size: 1rem;
+        }
+
+        .test-option.correct {
+            background: var(--success) !important;
+        }
+
+        .test-option.wrong {
+            background: var(--danger) !important;
+        }
+
+        /* 结果页面 */
+        .result-summary {
+            text-align: center;
+            padding: 15px 0;
+        }
+
+        .result-icon {
+            font-size: 3rem;
+            margin-bottom: 12px;
+        }
+
+        .result-title {
+            font-size: 1.4rem;
+            margin-bottom: 20px;
+        }
+
+        .result-stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .result-stat {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            padding: 15px;
+            text-align: center;
+        }
+
+        .result-stat-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--primary-light);
+        }
+
+        .result-stat-label {
+            font-size: 0.75rem;
+            color: #94a3b8;
+            margin-top: 4px;
+        }
+
+        .result-stat.danger .result-stat-value {
+            color: var(--danger);
+        }
+
+        .unfamiliar-section {
+            display: none;
+            margin-top: 15px;
+        }
+
+        .unfamiliar-section.show {
+            display: block;
+        }
+
+        .unfamiliar-title {
+            color: var(--danger);
+            font-size: 0.9rem;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        .unfamiliar-list {
+            max-height: 150px;
+            overflow-y: auto;
+        }
+
+        .unfamiliar-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            margin-bottom: 6px;
+        }
+
+        .unfamiliar-word {
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .unfamiliar-meaning {
+            color: #94a3b8;
+            font-size: 0.8rem;
+        }
+
+        .review-btns {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 15px;
+        }
+
+        .test-result-icon {
+            font-size: 3rem;
+        }
+
+        .test-result-title {
+            font-size: 1.4rem;
+            margin-bottom: 18px;
+        }
+
+        /* 词汇统计 */
+        .vocab-stats {
+            text-align: center;
+            padding: 10px;
+            background: rgba(99, 102, 241, 0.1);
+            border-radius: 10px;
+            margin-bottom: 15px;
+            font-size: 0.85rem;
+            color: #94a3b8;
+        }
+
+        .vocab-stats strong {
+            color: var(--primary-light);
+        }
+
+        @media (max-width: 600px) {
+            header h1 {
+                font-size: 1.4rem;
+            }
+
+            .word-english {
+                font-size: 1rem;
+                min-width: 70px;
+                margin-right: 8px;
+            }
+
+            .word-phonetic {
+                font-size: 0.7rem;
+                min-width: 70px;
+                margin-right: 8px;
+            }
+
+            .word-chinese {
+                font-size: 0.9rem;
+                min-width: 55px;
+            }
+
+            .home-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .test-options {
+                grid-template-columns: 1fr;
+            }
+
+            .result-stats {
+                grid-template-columns: 1fr;
+            }
+
+            .group-checkbox-label {
+                padding: 6px 10px;
+                font-size: 0.8rem;
+            }
+        }
+
+        ::-webkit-scrollbar {
+            width: 5px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-shape bg-shape-1"></div>
+    <div class="bg-shape bg-shape-2"></div>
+
+    <div class="container">
+        <header>
+            <h1>📚 英语单词学习</h1>
+            <p>500+词汇 · 循序渐进</p>
+        </header>
+
+        <div class="sync-status" id="syncStatus">
+            ✓ 学习进度自动保存
+        </div>
+
+        <div class="vocab-stats" id="vocabStats">
+            词汇库：<strong>500</strong> 词 | 已学 <strong id="learnedPercent">0%</strong>
+        </div>
+
+        <div class="stats-bar">
+            <div class="stat-item">
+                <div class="stat-value" id="totalWords">0</div>
+                <div class="stat-label">已学单词</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="totalGroups">0</div>
+                <div class="stat-label">已学组数</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="unfamiliarCount">0</div>
+                <div class="stat-label">不熟悉</div>
+            </div>
+        </div>
+
+        <!-- 首页 -->
+        <div id="homeScreen" class="screen active">
+            <div class="card">
+                <div class="home-grid">
+                    <button class="btn btn-primary home-btn" onclick="startNewGroup()">
+                        <span class="btn-icon">🎯</span>
+                        学习新一组
+                    </button>
+                    <button class="btn btn-secondary home-btn" onclick="showReviewOptions()">
+                        <span class="btn-icon">📖</span>
+                        复习已学
+                    </button>
+                    <button class="btn btn-success home-btn" onclick="startTest()">
+                        <span class="btn-icon">✍️</span>
+                        开始测试
+                    </button>
+                    <button class="btn btn-danger home-btn" onclick="clearProgress()">
+                        <span class="btn-icon">🗑️</span>
+                        清除进度
+                    </button>
+                </div>
+            </div>
+            
+            <div class="card" style="margin-top: 10px;">
+                <div style="text-align: center; color: #94a3b8; font-size: 0.85rem; margin-bottom: 12px;">
+                    📱 发送到其他设备使用
+                </div>
+                <div class="home-grid" style="max-width: 100%;">
+                    <button class="btn btn-secondary home-btn" onclick="downloadFile()">
+                        <span class="btn-icon">📥</span>
+                        下载文件
+                    </button>
+                    <button class="btn btn-secondary home-btn" onclick="showShareGuide()">
+                        <span class="btn-icon">🌐</span>
+                        部署教程
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 复习选择页面 -->
+        <div id="reviewScreen" class="screen">
+            <div class="card">
+                <div class="review-info" id="reviewInfo">
+                    <h3>复习选择</h3>
+                    <p>请勾选要复习的组（可多选）</p>
+                </div>
+                <button class="btn btn-secondary select-all-btn" onclick="toggleSelectAll()">全选/取消全选</button>
+                <div class="group-checkboxes" id="groupCheckboxes"></div>
+                <div class="action-bar">
+                    <button class="btn btn-primary" onclick="startReview()">
+                        <span class="btn-icon">🔄</span>
+                        开始复习
+                    </button>
+                    <button class="btn btn-secondary" onclick="goHome()">
+                        <span class="btn-icon">←</span>
+                        返回
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 学习页面 -->
+        <div id="learningScreen" class="screen">
+            <div class="card">
+                <div class="group-header">
+                    <span class="group-title" id="groupTitle">第 1 组</span>
+                    <span class="group-progress" id="groupProgress">0/10</span>
+                </div>
+                <div class="words-list" id="wordsList"></div>
+            </div>
+            <div class="action-bar">
+                <button class="btn btn-secondary" onclick="shuffleAndLearn()">
+                    <span class="btn-icon">🔀</span>
+                    打乱顺序
+                </button>
+                <button class="btn btn-success" onclick="finishGroup()">
+                    <span class="btn-icon">✓</span>
+                    完成本组
+                </button>
+            </div>
+        </div>
+
+        <!-- 结果页面 -->
+        <div id="resultScreen" class="screen">
+            <div class="card">
+                <div class="result-summary">
+                    <div class="result-icon">🎉</div>
+                    <h2 class="result-title">学习完成！</h2>
+                    
+                    <div class="result-stats">
+                        <div class="result-stat">
+                            <div class="result-stat-value" id="learnedWords">0</div>
+                            <div class="result-stat-label">学习单词数</div>
+                        </div>
+                        <div class="result-stat">
+                            <div class="result-stat-value" id="unfamiliarWords">0</div>
+                            <div class="result-stat-label">不熟悉单词</div>
+                        </div>
+                    </div>
+
+                    <div class="unfamiliar-section" id="unfamiliarSection">
+                        <div class="unfamiliar-title">需要加强的单词</div>
+                        <div class="unfamiliar-list" id="unfamiliarList"></div>
+                    </div>
+
+                    <div class="review-btns">
+                        <button class="btn btn-primary" onclick="reviewUnfamiliar()">
+                            <span class="btn-icon">📝</span>
+                            复习不熟悉
+                        </button>
+                        <button class="btn btn-success" onclick="startTest()">
+                            <span class="btn-icon">✍️</span>
+                            开始测试
+                        </button>
+                        <button class="btn btn-secondary" onclick="goHome()">
+                            <span class="btn-icon">🏠</span>
+                            返回主页
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 测试页面 -->
+        <div id="testScreen" class="screen">
+            <div class="card">
+                <div class="test-header">
+                    <span class="test-progress" id="testProgress">题目 1/10</span>
+                    <span class="test-score" id="testScore">得分: 0</span>
+                </div>
+                <div class="test-word-display" id="testWordDisplay" onclick="playTestSound()">
+                    <div class="test-word-text">点击播放</div>
+                    <div class="test-word-hint">点击播放发音</div>
+                </div>
+                <div class="test-options" id="testOptions"></div>
+            </div>
+        </div>
+
+        <!-- 测试结果 -->
+        <div id="testResultScreen" class="screen">
+            <div class="card">
+                <div class="result-summary">
+                    <div class="test-result-icon" id="testResultIcon">🏆</div>
+                    <h2 class="test-result-title" id="testResultTitle">测试完成！</h2>
+                    
+                    <div class="result-stats">
+                        <div class="result-stat">
+                            <div class="result-stat-value" id="testScoreResult">0</div>
+                            <div class="result-stat-label">得分</div>
+                        </div>
+                        <div class="result-stat">
+                            <div class="result-stat-value" id="testCorrect">0</div>
+                            <div class="result-stat-label">正确题数</div>
+                        </div>
+                    </div>
+
+                    <div class="review-btns">
+                        <button class="btn btn-primary" onclick="startTest()">
+                            <span class="btn-icon">🔄</span>
+                            重新测试
+                        </button>
+                        <button class="btn btn-secondary" onclick="goHome()">
+                            <span class="btn-icon">🏠</span>
+                            返回主页
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 500+词汇库 - 从简单到难
+        const wordData = [
+            // 小学三年级 (Level 1-2) - 20词
+            { word: "apple", phonetic: "/ˈæpəl/", chinese: "苹果", level: 1 },
+            { word: "banana", phonetic: "/bəˈnɑːnə/", chinese: "香蕉", level: 1 },
+            { word: "cat", phonetic: "/kæt/", chinese: "猫", level: 1 },
+            { word: "dog", phonetic: "/dɒɡ/", chinese: "狗", level: 1 },
+            { word: "egg", phonetic: "/eɡ/", chinese: "鸡蛋", level: 1 },
+            { word: "fish", phonetic: "/fɪʃ/", chinese: "鱼", level: 1 },
+            { word: "girl", phonetic: "/ɡɜːl/", chinese: "女孩", level: 1 },
+            { word: "hand", phonetic: "/hænd/", chinese: "手", level: 1 },
+            { word: "ice", phonetic: "/aɪs/", chinese: "冰", level: 1 },
+            { word: "juice", phonetic: "/dʒuːs/", chinese: "果汁", level: 1 },
+            
+            { word: "kite", phonetic: "/kaɪt/", chinese: "风筝", level: 2 },
+            { word: "lion", phonetic: "/ˈlaɪən/", chinese: "狮子", level: 2 },
+            { word: "moon", phonetic: "/muːn/", chinese: "月亮", level: 2 },
+            { word: "nest", phonetic: "/nest/", chinese: "鸟巢", level: 2 },
+            { word: "orange", phonetic: "/ˈɒrɪndʒ/", chinese: "橙子", level: 2 },
+            { word: "paper", phonetic: "/ˈpeɪpər/", chinese: "纸", level: 2 },
+            { word: "queen", phonetic: "/kwiːn/", chinese: "女王", level: 2 },
+            { word: "rain", phonetic: "/reɪn/", chinese: "雨", level: 2 },
+            { word: "snow", phonetic: "/snəʊ/", chinese: "雪", level: 2 },
+            { word: "tree", phonetic: "/triː/", chinese: "树", level: 2 },
+
+            // 小学四年级 (Level 3-4) - 30词
+            { word: "bird", phonetic: "/bɜːd/", chinese: "鸟", level: 3 },
+            { word: "book", phonetic: "/bʊk/", chinese: "书", level: 3 },
+            { word: "chair", phonetic: "/tʃeər/", chinese: "椅子", level: 3 },
+            { word: "desk", phonetic: "/desk/", chinese: "书桌", level: 3 },
+            { word: "eraser", phonetic: "/ɪˈreɪzər/", chinese: "橡皮", level: 3 },
+            { word: "flower", phonetic: "/ˈflaʊər/", chinese: "花", level: 3 },
+            { word: "grass", phonetic: "/ɡrɑːs/", chinese: "草", level: 3 },
+            { word: "house", phonetic: "/haʊs/", chinese: "房子", level: 3 },
+            { word: "milk", phonetic: "/mɪlk/", chinese: "牛奶", level: 3 },
+            { word: "nose", phonetic: "/nəʊz/", chinese: "鼻子", level: 3 },
+            
+            { word: "pencil", phonetic: "/ˈpensl/", chinese: "铅笔", level: 4 },
+            { word: "ruler", phonetic: "/ˈruːlər/", chinese: "尺子", level: 4 },
+            { word: "school", phonetic: "/skuːl/", chinese: "学校", level: 4 },
+            { word: "teacher", phonetic: "/ˈtiːtʃər/", chinese: "老师", level: 4 },
+            { word: "water", phonetic: "/ˈwɔːtər/", chinese: "水", level: 4 },
+            { word: "yellow", phonetic: "/ˈjeləʊ/", chinese: "黄色", level: 4 },
+            { word: "zebra", phonetic: "/ˈziːbrə/", chinese: "斑马", level: 4 },
+            { word: "ball", phonetic: "/bɔːl/", chinese: "球", level: 4 },
+            { word: "clock", phonetic: "/klɒk/", chinese: "时钟", level: 4 },
+            { word: "cup", phonetic: "/kʌp/", chinese: "杯子", level: 4 },
+            
+            { word: "door", phonetic: "/dɔːr/", chinese: "门", level: 4 },
+            { word: "eye", phonetic: "/aɪ/", chinese: "眼睛", level: 4 },
+            { word: "face", phonetic: "/feɪs/", chinese: "脸", level: 4 },
+            { word: "garden", phonetic: "/ˈɡɑːrdn/", chinese: "花园", level: 4 },
+            { word: "hat", phonetic: "/hæt/", chinese: "帽子", level: 4 },
+            { word: "island", phonetic: "/ˈaɪlənd/", chinese: "岛屿", level: 4 },
+            { word: "jacket", phonetic: "/ˈdʒækɪt/", chinese: "夹克", level: 4 },
+            { word: "key", phonetic: "/kiː/", chinese: "钥匙", level: 4 },
+            { word: "leaf", phonetic: "/liːf/", chinese: "叶子", level: 4 },
+            { word: "mouth", phonetic: "/maʊθ/", chinese: "嘴巴", level: 4 },
+
+            // 小学五年级 (Level 5-6) - 40词
+            { word: "homework", phonetic: "/ˈhəʊmwɜːrk/", chinese: "作业", level: 5 },
+            { word: "library", phonetic: "/ˈlaɪbreri/", chinese: "图书馆", level: 5 },
+            { word: "medicine", phonetic: "/ˈmedɪsn/", chinese: "药", level: 5 },
+            { word: "natural", phonetic: "/ˈnætʃrəl/", chinese: "自然的", level: 5 },
+            { word: "often", phonetic: "/ˈɔːfn/", chinese: "经常", level: 5 },
+            { word: "people", phonetic: "/ˈpiːpl/", chinese: "人们", level: 5 },
+            { word: "question", phonetic: "/ˈkwestʃən/", chinese: "问题", level: 5 },
+            { word: "rainbow", phonetic: "/ˈreɪnbəʊ/", chinese: "彩虹", level: 5 },
+            { word: "schoolbag", phonetic: "/ˈskuːlbæɡ/", chinese: "书包", level: 5 },
+            { word: "together", phonetic: "/təˈɡeðər/", chinese: "一起", level: 5 },
+            
+            { word: "village", phonetic: "/ˈvɪlɪdʒ/", chinese: "村庄", level: 6 },
+            { word: "weather", phonetic: "/ˈweðər/", chinese: "天气", level: 6 },
+            { word: "yesterday", phonetic: "/ˈjestərdeɪ/", chinese: "昨天", level: 6 },
+            { word: "zoo", phonetic: "/zuː/", chinese: "动物园", level: 6 },
+            { word: "breakfast", phonetic: "/ˈbrekfəst/", chinese: "早餐", level: 6 },
+            { word: "chicken", phonetic: "/ˈtʃɪkɪn/", chinese: "鸡肉", level: 6 },
+            { word: "dinner", phonetic: "/ˈdɪnər/", chinese: "晚餐", level: 6 },
+            { word: "evening", phonetic: "/ˈiːvnɪŋ/", chinese: "晚上", level: 6 },
+            { word: "favorite", phonetic: "/ˈfeɪvərɪt/", chinese: "最喜欢的", level: 6 },
+            { word: "ground", phonetic: "/ɡraʊnd/", chinese: "地面", level: 6 },
+            
+            { word: "hill", phonetic: "/hɪl/", chinese: "山", level: 6 },
+            { word: "lake", phonetic: "/leɪk/", chinese: "湖", level: 6 },
+            { word: "market", phonetic: "/ˈmɑːrkɪt/", chinese: "市场", level: 6 },
+            { word: "night", phonetic: "/naɪt/", chinese: "夜晚", level: 6 },
+            { word: "outside", phonetic: "/ˌaʊtˈsaɪd/", chinese: "外面", level: 6 },
+            { word: "park", phonetic: "/pɑːrk/", chinese: "公园", level: 6 },
+            { word: "quiet", phonetic: "/ˈkwaɪət/", chinese: "安静的", level: 6 },
+            { word: "river", phonetic: "/ˈrɪvər/", chinese: "河流", level: 6 },
+            { word: "street", phonetic: "/striːt/", chinese: "街道", level: 6 },
+            { word: "today", phonetic: "/təˈdeɪ/", chinese: "今天", level: 6 },
+            
+            { word: "break", phonetic: "/breɪk/", chinese: "打破", level: 6 },
+            { word: "carry", phonetic: "/ˈkæri/", chinese: "携带", level: 6 },
+            { word: "draw", phonetic: "/drɔː/", chinese: "画", level: 6 },
+            { word: "drink", phonetic: "/drɪŋk/", chinese: "喝", level: 6 },
+            { word: "eat", phonetic: "/iːt/", chinese: "吃", level: 6 },
+            { word: "fly", phonetic: "/flaɪ/", chinese: "飞", level: 6 },
+            { word: "jump", phonetic: "/dʒʌmp/", chinese: "跳", level: 6 },
+            { word: "run", phonetic: "/rʌn/", chinese: "跑", level: 6 },
+            { word: "sit", phonetic: "/sɪt/", chinese: "坐", level: 6 },
+            { word: "stand", phonetic: "/stænd/", chinese: "站", level: 6 },
+
+            // 小学六年级 (Level 7-8) - 40词
+            { word: "achieve", phonetic: "/əˈtʃiːv/", chinese: "达到", level: 7 },
+            { word: "believe", phonetic: "/bɪˈliːv/", chinese: "相信", level: 7 },
+            { word: "college", phonetic: "/ˈkɒlɪdʒ/", chinese: "大学", level: 7 },
+            { word: "decision", phonetic: "/dɪˈsɪʒn/", chinese: "决定", level: 7 },
+            { word: "environment", phonetic: "/ɪnˈvaɪrənmənt/", chinese: "环境", level: 7 },
+            { word: "future", phonetic: "/ˈfjuːtʃər/", chinese: "未来", level: 7 },
+            { word: "government", phonetic: "/ˈɡʌvərnmənt/", chinese: "政府", level: 7 },
+            { word: "happiness", phonetic: "/ˈhæpɪnəs/", chinese: "幸福", level: 7 },
+            { word: "important", phonetic: "/ɪmˈpɔːrtnt/", chinese: "重要的", level: 7 },
+            { word: "knowledge", phonetic: "/ˈnɒlɪdʒ/", chinese: "知识", level: 7 },
+            
+            { word: "language", phonetic: "/ˈlæŋɡwɪdʒ/", chinese: "语言", level: 8 },
+            { word: "million", phonetic: "/ˈmɪliən/", chinese: "百万", level: 8 },
+            { word: "national", phonetic: "/ˈnæʃnəl/", chinese: "国家的", level: 8 },
+            { word: "opportunity", phonetic: "/ˌɒpərˈtuːnəti/", chinese: "机会", level: 8 },
+            { word: "population", phonetic: "/ˌpɒpjuˈleɪʃn/", chinese: "人口", level: 8 },
+            { word: "problem", phonetic: "/ˈprɒbləm/", chinese: "问题", level: 8 },
+            { word: "program", phonetic: "/ˈprəʊɡræm/", chinese: "程序", level: 8 },
+            { word: "question", phonetic: "/ˈkwestʃən/", chinese: "疑问", level: 8 },
+            { word: "reason", phonetic: "/ˈriːzn/", chinese: "理由", level: 8 },
+            { word: "science", phonetic: "/ˈsaɪəns/", chinese: "科学", level: 8 },
+            
+            { word: "society", phonetic: "/səˈsaɪəti/", chinese: "社会", level: 8 },
+            { word: "special", phonetic: "/ˈspeʃl/", chinese: "特别的", level: 8 },
+            { word: "success", phonetic: "/səkˈses/", chinese: "成功", level: 8 },
+            { word: "technology", phonetic: "/tekˈnɒlədʒi/", chinese: "技术", level: 8 },
+            { word: "travel", phonetic: "/ˈtrævl/", chinese: "旅行", level: 8 },
+            { word: "whole", phonetic: "/həʊl/", chinese: "全部的", level: 8 },
+            { word: "wife", phonetic: "/waɪf/", chinese: "妻子", level: 8 },
+            { word: "woman", phonetic: "/ˈwʊmən/", chinese: "女人", level: 8 },
+            { word: "world", phonetic: "/wɜːrld/", chinese: "世界", level: 8 },
+            { word: "young", phonetic: "/jʌŋ/", chinese: "年轻的", level: 8 },
+            
+            { word: "agree", phonetic: "/əˈɡriː/", chinese: "同意", level: 8 },
+            { word: "answer", phonetic: "/ˈænsər/", chinese: "回答", level: 8 },
+            { word: "begin", phonetic: "/bɪˈɡɪn/", chinese: "开始", level: 8 },
+            { word: "bring", phonetic: "/brɪŋ/", chinese: "带来", level: 8 },
+            { word: "build", phonetic: "/bɪld/", chinese: "建造", level: 8 },
+            { word: "buy", phonetic: "/baɪ/", chinese: "买", level: 8 },
+            { word: "call", phonetic: "/kɔːl/", chinese: "打电话", level: 8 },
+            { word: "change", phonetic: "/tʃeɪndʒ/", chinese: "改变", level: 8 },
+            { word: "close", phonetic: "/kləʊz/", chinese: "关闭", level: 8 },
+            { word: "come", phonetic: "/kʌm/", chinese: "来", level: 8 },
+
+            // 初一 (Level 9-10) - 50词
+            { word: "absent", phonetic: "/ˈæbsənt/", chinese: "缺席的", level: 9 },
+            { word: "activity", phonetic: "/ækˈtɪvəti/", chinese: "活动", level: 9 },
+            { word: "advertisement", phonetic: "/ˌædvərˈtaɪzmənt/", chinese: "广告", level: 9 },
+            { word: "although", phonetic: "/ɔːlˈðoʊ/", chinese: "虽然", level: 9 },
+            { word: "always", phonetic: "/ˈɔːlweɪz/", chinese: "总是", level: 9 },
+            { word: "another", phonetic: "/əˈnʌðər/", chinese: "另一个", level: 9 },
+            { word: "beautiful", phonetic: "/ˈbjuːtɪfl/", chinese: "美丽的", level: 9 },
+            { word: "become", phonetic: "/bɪˈkʌm/", chinese: "成为", level: 9 },
+            { word: "beginning", phonetic: "/bɪˈɡɪnɪŋ/", chinese: "开始", level: 9 },
+            { word: "believe", phonetic: "/bɪˈliːv/", chinese: "相信", level: 9 },
+            
+            { word: "between", phonetic: "/bɪˈtwiːn/", chinese: "在...之间", level: 9 },
+            { word: "birthday", phonetic: "/ˈbɜːrθdeɪ/", chinese: "生日", level: 9 },
+            { word: "business", phonetic: "/ˈbɪznəs/", chinese: "商业", level: 9 },
+            { word: "bicycle", phonetic: "/ˈbaɪsɪkl/", chinese: "自行车", level: 9 },
+            { word: "captain", phonetic: "/ˈkæptɪn/", chinese: "队长", level: 9 },
+            { word: "capital", phonetic: "/ˈkæpɪtl/", chinese: "首都", level: 9 },
+            { word: "careful", phonetic: "/ˈkerfl/", chinese: "小心的", level: 9 },
+            { word: "certain", phonetic: "/ˈsɜːrtn/", chinese: "确定的", level: 9 },
+            { word: "chairman", phonetic: "/ˈtʃermən/", chinese: "主席", level: 9 },
+            { word: "chance", phonetic: "/tʃæns/", chinese: "机会", level: 9 },
+            
+            { word: "clever", phonetic: "/ˈklevər/", chinese: "聪明的", level: 9 },
+            { word: "coach", phonetic: "/koʊtʃ/", chinese: "教练", level: 9 },
+            { word: "compare", phonetic: "/kəmˈper/", chinese: "比较", level: 9 },
+            { word: "complete", phonetic: "/kəmˈpliːt/", chinese: "完成的", level: 9 },
+            { word: "continue", phonetic: "/kənˈtɪnjuː/", chinese: "继续", level: 9 },
+            { word: "dangerous", phonetic: "/ˈdeɪndʒərəs/", chinese: "危险的", level: 9 },
+            { word: "daughter", phonetic: "/ˈdɔːtər/", chinese: "女儿", level: 9 },
+            { word: "dead", phonetic: "/ded/", chinese: "死的", level: 9 },
+            { word: "decide", phonetic: "/dɪˈsaɪd/", chinese: "决定", level: 9 },
+            { word: "describe", phonetic: "/dɪˈskraɪb/", chinese: "描述", level: 9 },
+            
+            { word: "different", phonetic: "/ˈdɪfrənt/", chinese: "不同的", level: 9 },
+            { word: "difficult", phonetic: "/ˈdɪfɪkəlt/", chinese: "困难的", level: 9 },
+            { word: "direction", phonetic: "/dəˈrekʃn/", chinese: "方向", level: 9 },
+            { word: "discover", phonetic: "/dɪˈskʌvər/", chinese: "发现", level: 9 },
+            { word: "discuss", phonetic: "/dɪˈskʌs/", chinese: "讨论", level: 9 },
+            { word: "disease", phonetic: "/dɪˈziːz/", chinese: "疾病", level: 9 },
+            { word: "dream", phonetic: "/driːm/", chinese: "梦想", level: 9 },
+            { word: "drive", phonetic: "/draɪv/", chinese: "驾驶", level: 9 },
+            { word: "early", phonetic: "/ˈɜːrli/", chinese: "早的", level: 9 },
+            { word: "earth", phonetic: "/ɜːrθ/", chinese: "地球", level: 9 },
+            
+            { word: "either", phonetic: "/ˈaɪðər/", chinese: "两者之一", level: 9 },
+            { word: "energy", phonetic: "/ˈenərdʒi/", chinese: "能量", level: 9 },
+            { word: "enough", phonetic: "/ɪˈnʌf/", chinese: "足够的", level: 9 },
+            { word: "especially", phonetic: "/ɪˈspeʃəli/", chinese: "尤其", level: 9 },
+            { word: "exercise", phonetic: "/ˈeksərsaɪz/", chinese: "练习", level: 9 },
+            { word: "expect", phonetic: "/ɪkˈspekt/", chinese: "期望", level: 9 },
+            { word: "experience", phonetic: "/ɪkˈspɪriəns/", chinese: "经验", level: 9 },
+            { word: "fact", phonetic: "/fækt/", chinese: "事实", level: 9 },
+            { word: "family", phonetic: "/ˈfæməli/", chinese: "家庭", level: 9 },
+            { word: "famous", phonetic: "/ˈfeɪməs/", chinese: "著名的", level: 9 },
+
+            // 初二 (Level 11-12) - 60词
+            { word: "accident", phonetic: "/ˈæksɪdənt/", chinese: "事故", level: 10 },
+            { word: "address", phonetic: "/əˈdres/", chinese: "地址", level: 10 },
+            { word: "already", phonetic: "/ɔːlˈredi/", chinese: "已经", level: 10 },
+            { word: "among", phonetic: "/əˈmʌŋ/", chinese: "在...之中", level: 10 },
+            { word: "anger", phonetic: "/ˈæŋɡər/", chinese: "愤怒", level: 10 },
+            { word: "angry", phonetic: "/ˈæŋɡri/", chinese: "生气的", level: 10 },
+            { word: "appear", phonetic: "/əˈpɪr/", chinese: "出现", level: 10 },
+            { word: "area", phonetic: "/ˈeriə/", chinese: "地区", level: 10 },
+            { word: "arrive", phonetic: "/əˈraɪv/", chinese: "到达", level: 10 },
+            { word: "article", phonetic: "/ˈɑːrtɪkl/", chinese: "文章", level: 10 },
+            
+            { word: "attack", phonetic: "/əˈtæk/", chinese: "攻击", level: 10 },
+            { word: "attend", phonetic: "/əˈtend/", chinese: "参加", level: 10 },
+            { word: "audience", phonetic: "/ˈɔːdiəns/", chinese: "观众", level: 10 },
+            { word: "average", phonetic: "/ˈævərɪdʒ/", chinese: "平均的", level: 10 },
+            { word: "avoid", phonetic: "/əˈvɔɪd/", chinese: "避免", level: 10 },
+            { word: "awful", phonetic: "/ˈɔːfl/", chinese: "糟糕的", level: 10 },
+            { word: "basic", phonetic: "/ˈbeɪsɪk/", chinese: "基本的", level: 10 },
+            { word: "basis", phonetic: "/ˈbeɪsɪs/", chinese: "基础", level: 10 },
+            { word: "battle", phonetic: "/ˈbætl/", chinese: "战斗", level: 10 },
+            { word: "beauty", phonetic: "/ˈbjuːti/", chinese: "美丽", level: 10 },
+            
+            { word: "behavior", phonetic: "/bɪˈheɪvjər/", chinese: "行为", level: 11 },
+            { word: "belief", phonetic: "/bɪˈliːf/", chinese: "信念", level: 11 },
+            { word: "benefit", phonetic: "/ˈbenɪfɪt/", chinese: "利益", level: 11 },
+            { word: "birth", phonetic: "/bɜːrθ/", chinese: "出生", level: 11 },
+            { word: "blood", phonetic: "/blʌd/", chinese: "血液", level: 11 },
+            { word: "board", phonetic: "/bɔːrd/", chinese: "木板", level: 11 },
+            { word: "boat", phonetic: "/boʊt/", chinese: "船", level: 11 },
+            { word: "bone", phonetic: "/boʊn/", chinese: "骨头", level: 11 },
+            { word: "bottom", phonetic: "/ˈbɒtəm/", chinese: "底部", level: 11 },
+            { word: "brain", phonetic: "/breɪn/", chinese: "大脑", level: 11 },
+            
+            { word: "breath", phonetic: "/breθ/", chinese: "呼吸", level: 11 },
+            { word: "bridge", phonetic: "/brɪdʒ/", chinese: "桥", level: 11 },
+            { word: "bright", phonetic: "/braɪt/", chinese: "明亮的", level: 11 },
+            { word: "broad", phonetic: "/brɔːd/", chinese: "宽阔的", level: 11 },
+            { word: "brother", phonetic: "/ˈbrʌðər/", chinese: "兄弟", level: 11 },
+            { word: "brown", phonetic: "/braʊn/", chinese: "棕色的", level: 11 },
+            { word: "build", phonetic: "/bɪld/", chinese: "建筑", level: 11 },
+            { word: "burn", phonetic: "/bɜːrn/", chinese: "燃烧", level: 11 },
+            { word: "busy", phonetic: "/ˈbɪzi/", chinese: "忙碌的", level: 11 },
+            { word: "camera", phonetic: "/ˈkæmərə/", chinese: "相机", level: 11 },
+            
+            { word: "cancer", phonetic: "/ˈkænsər/", chinese: "癌症", level: 11 },
+            { word: "capital", phonetic: "/ˈkæpɪtl/", chinese: "资本", level: 11 },
+            { word: "career", phonetic: "/kəˈrɪr/", chinese: "职业", level: 11 },
+            { word: "castle", phonetic: "/ˈkæsl/", chinese: "城堡", level: 11 },
+            { word: "center", phonetic: "/ˈsentər/", chinese: "中心", level: 11 },
+            { word: "century", phonetic: "/ˈsentʃəri/", chinese: "世纪", level: 11 },
+            { word: "certainly", phonetic: "/ˈsɜːrtnli/", chinese: "当然", level: 11 },
+            { word: "chair", phonetic: "/tʃer/", chinese: "椅子", level: 11 },
+            { word: "chance", phonetic: "/tʃæns/", chinese: "可能性", level: 11 },
+            { word: "charge", phonetic: "/tʃɑːrdʒ/", chinese: "收费", level: 11 },
+            
+            { word: "choice", phonetic: "/tʃɔɪs/", chinese: "选择", level: 11 },
+            { word: "choose", phonetic: "/tʃuːz/", chinese: "选择", level: 11 },
+            { word: "church", phonetic: "/tʃɜːrtʃ/", chinese: "教堂", level: 11 },
+            { word: "circle", phonetic: "/ˈsɜːrkl/", chinese: "圆圈", level: 11 },
+            { word: "claim", phonetic: "/kleɪm/", chinese: "声称", level: 11 },
+            { word: "class", phonetic: "/klæs/", chinese: "班级", level: 11 },
+            { word: "clear", phonetic: "/klɪr/", chinese: "清楚的", level: 11 },
+            { word: "clearly", phonetic: "/ˈklɪrli/", chinese: "清楚地", level: 11 },
+            { word: "climb", phonetic: "/klaɪm/", chinese: "爬", level: 11 },
+            { word: "close", phonetic: "/kloʊz/", chinese: "关闭", level: 11 },
+
+            // 初三 (Level 13-14) - 60词
+            { word: "absolute", phonetic: "/ˈæbsəluːt/", chinese: "绝对的", level: 12 },
+            { word: "academic", phonetic: "/ˌækəˈdemɪk/", chinese: "学术的", level: 12 },
+            { word: "acquire", phonetic: "/əˈkwaɪər/", chinese: "获得", level: 12 },
+            { word: "actual", phonetic: "/ˈæktʃuəl/", chinese: "实际的", level: 12 },
+            { word: "adapt", phonetic: "/əˈdæpt/", chinese: "适应", level: 12 },
+            { word: "adequate", phonetic: "/ˈædɪkwət/", chinese: "足够的", level: 12 },
+            { word: "adjust", phonetic: "/əˈdʒʌst/", chinese: "调整", level: 12 },
+            { word: "administration", phonetic: "/ədˌmɪnɪˈstreɪʃn/", chinese: "管理", level: 12 },
+            { word: "adult", phonetic: "/əˈdʌlt/", chinese: "成年人", level: 12 },
+            { word: "advance", phonetic: "/ədˈvæns/", chinese: "前进", level: 12 },
+            
+            { word: "advantage", phonetic: "/ədˈvæntɪdʒ/", chinese: "优点", level: 12 },
+            { word: "advertise", phonetic: "/ˈædvərtaɪz/", chinese: "做广告", level: 12 },
+            { word: "advice", phonetic: "/ədˈvaɪs/", chinese: "建议", level: 12 },
+            { word: "afford", phonetic: "/əˈfɔːrd/", chinese: "负担得起", level: 12 },
+            { word: "afraid", phonetic: "/əˈfreɪd/", chinese: "害怕的", level: 12 },
+            { word: "agency", phonetic: "/ˈeɪdʒənsi/", chinese: "机构", level: 12 },
+            { word: "agent", phonetic: "/ˈeɪdʒənt/", chinese: "代理人", level: 12 },
+            { word: "agree", phonetic: "/əˈɡriː/", chinese: "同意", level: 12 },
+            { word: "agreement", phonetic: "/əˈɡriːmənt/", chinese: "协议", level: 12 },
+            { word: "ahead", phonetic: "/əˈhed/", chinese: "在前面的", level: 12 },
+            
+            { word: "allow", phonetic: "/əˈlaʊ/", chinese: "允许", level: 12 },
+            { word: "almost", phonetic: "/ˈɔːlmoʊst/", chinese: "几乎", level: 12 },
+            { word: "alone", phonetic: "/əˈloʊn/", chinese: "单独的", level: 12 },
+            { word: "along", phonetic: "/əˈlɔːŋ/", chinese: "沿着", level: 12 },
+            { word: "already", phonetic: "/ɔːlˈredi/", chinese: "已经", level: 12 },
+            { word: "also", phonetic: "/ˈɔːlsoʊ/", chinese: "也", level: 12 },
+            { word: "always", phonetic: "/ˈɔːlweɪz/", chinese: "总是", level: 12 },
+            { word: "amount", phonetic: "/əˈmaʊnt/", chinese: "数量", level: 12 },
+            { word: "amuse", phonetic: "/əˈmjuːz/", chinese: "使愉快", level: 12 },
+            { word: "ancient", phonetic: "/ˈeɪnʃənt/", chinese: "古代的", level: 12 },
+            
+            { word: "announce", phonetic: "/əˈnaʊns/", chinese: "宣布", level: 12 },
+            { word: "anxious", phonetic: "/ˈæŋkʃəs/", chinese: "焦虑的", level: 12 },
+            { word: "anybody", phonetic: "/ˈenibɒdi/", chinese: "任何人", level: 12 },
+            { word: "anyone", phonetic: "/ˈeniwʌn/", chinese: "任何人", level: 12 },
+            { word: "anything", phonetic: "/ˈeniθɪŋ/", chinese: "任何事", level: 12 },
+            { word: "anyway", phonetic: "/ˈeniweɪ/", chinese: "无论如何", level: 12 },
+            { word: "anywhere", phonetic: "/ˈeniwer/", chinese: "任何地方", level: 12 },
+            { word: "apart", phonetic: "/əˈpɑːrt/", chinese: "分开地", level: 12 },
+            { word: "apologize", phonetic: "/əˈpɒlədʒaɪz/", chinese: "道歉", level: 12 },
+            { word: "appear", phonetic: "/əˈpɪr/", chinese: "出现", level: 12 },
+            
+            { word: "appreciate", phonetic: "/əˈpriːʃieɪt/", chinese: "感激", level: 12 },
+            { word: "approach", phonetic: "/əˈproʊtʃ/", chinese: "接近", level: 12 },
+            { word: "appropriate", phonetic: "/əˈproʊpriət/", chinese: "适当的", level: 12 },
+            { word: "approve", phonetic: "/əˈpruːv/", chinese: "批准", level: 12 },
+            { word: "approximate", phonetic: "/əˈprɒksɪmət/", chinese: "大约的", level: 12 },
+            { word: "architect", phonetic: "/ˈɑːrkɪtekt/", chinese: "建筑师", level: 12 },
+            { word: "argument", phonetic: "/ˈɑːrɡjumənt/", chinese: "争论", level: 12 },
+            { word: "arise", phonetic: "/əˈraɪz/", chinese: "出现", level: 12 },
+            { word: "army", phonetic: "/ˈɑːrmi/", chinese: "军队", level: 12 },
+            { word: "arrange", phonetic: "/əˈreɪndʒ/", chinese: "安排", level: 12 },
+            
+            { word: "arrangement", phonetic: "/əˈreɪndʒmənt/", chinese: "安排", level: 12 },
+            { word: "arrest", phonetic: "/əˈrest/", chinese: "逮捕", level: 12 },
+            { word: "arrival", phonetic: "/əˈraɪvl/", chinese: "到达", level: 12 },
+            { word: "arrived", phonetic: "/əˈraɪvd/", chinese: "到达的", level: 12 },
+            { word: "arrow", phonetic: "/ˈæroʊ/", chinese: "箭", level: 12 },
+            { word: "article", phonetic: "/ˈɑːrtɪkl/", chinese: "文章", level: 12 },
+            { word: "artificial", phonetic: "/ˌɑːrtɪˈfɪʃl/", chinese: "人工的", level: 12 },
+            { word: "artist", phonetic: "/ˈɑːrtɪst/", chinese: "艺术家", level: 12 },
+            { word: "artistic", phonetic: "/ɑːrˈtɪstɪk/", chinese: "艺术的", level: 12 },
+            { word: "aspect", phonetic: "/ˈæspekt/", chinese: "方面", level: 12 },
+
+            // 高中基础 (Level 15-16) - 60词
+            { word: "abandon", phonetic: "/əˈbændən/", chinese: "放弃", level: 13 },
+            { word: "ability", phonetic: "/əˈbɪləti/", chinese: "能力", level: 13 },
+            { word: "able", phonetic: "/ˈeɪbl/", chinese: "能够的", level: 13 },
+            { word: "aboard", phonetic: "/əˈbɔːrd/", chinese: "在船上", level: 13 },
+            { word: "abroad", phonetic: "/əˈbrɔːd/", chinese: "在国外", level: 13 },
+            { word: "absence", phonetic: "/ˈæbsəns/", chinese: "缺席", level: 13 },
+            { word: "absent", phonetic: "/ˈæbsənt/", chinese: "缺席的", level: 13 },
+            { word: "absolute", phonetic: "/ˈæbsəluːt/", chinese: "绝对的", level: 13 },
+            { word: "absorb", phonetic: "/əbˈzɔːrb/", chinese: "吸收", level: 13 },
+            { word: "abstract", phonetic: "/ˈæbstrækt/", chinese: "抽象的", level: 13 },
+            
+            { word: "abundant", phonetic: "/əˈbʌndənt/", chinese: "丰富的", level: 13 },
+            { word: "academic", phonetic: "/ˌækəˈdemɪk/", chinese: "学术的", level: 13 },
+            { word: "academy", phonetic: "/əˈkædəmi/", chinese: "学院", level: 13 },
+            { word: "accent", phonetic: "/ˈæksent/", chinese: "口音", level: 13 },
+            { word: "accept", phonetic: "/əkˈsept/", chinese: "接受", level: 13 },
+            { word: "acceptance", phonetic: "/əkˈseptəns/", chinese: "接受", level: 13 },
+            { word: "access", phonetic: "/ˈækses/", chinese: "进入", level: 13 },
+            { word: "accessible", phonetic: "/əkˈsesəbl/", chinese: "可进入的", level: 13 },
+            { word: "accident", phonetic: "/ˈæksɪdənt/", chinese: "事故", level: 13 },
+            { word: "accompany", phonetic: "/əˈkʌmpəni/", chinese: "陪伴", level: 13 },
+            
+            { word: "accomplish", phonetic: "/əˈkʌmplɪʃ/", chinese: "完成", level: 13 },
+            { word: "according", phonetic: "/əˈkɔːrdɪŋ/", chinese: "根据", level: 13 },
+            { word: "account", phonetic: "/əˈkaʊnt/", chinese: "账户", level: 13 },
+            { word: "accurate", phonetic: "/ˈækjərət/", chinese: "准确的", level: 13 },
+            { word: "achieve", phonetic: "/əˈtʃiːv/", chinese: "达到", level: 13 },
+            { word: "achievement", phonetic: "/əˈtʃiːvmənt/", chinese: "成就", level: 13 },
+            { word: "acknowledge", phonetic: "/əkˈnɒlɪdʒ/", chinese: "承认", level: 13 },
+            { word: "acquire", phonetic: "/əˈkwaɪər/", chinese: "获得", level: 13 },
+            { word: "acquisition", phonetic: "/ˌækwɪˈzɪʃn/", chinese: "获得", level: 13 },
+            { word: "across", phonetic: "/əˈkrɒs/", chinese: "穿过", level: 13 },
+            
+            { word: "action", phonetic: "/ˈækʃn/", chinese: "行动", level: 13 },
+            { word: "active", phonetic: "/ˈæktɪv/", chinese: "积极的", level: 13 },
+            { word: "activity", phonetic: "/ækˈtɪvəti/", chinese: "活动", level: 13 },
+            { word: "actor", phonetic: "/ˈæktər/", chinese: "演员", level: 13 },
+            { word: "actress", phonetic: "/ˈæktrəs/", chinese: "女演员", level: 13 },
+            { word: "actual", phonetic: "/ˈæktʃuəl/", chinese: "实际的", level: 13 },
+            { word: "actually", phonetic: "/ˈæktʃuəli/", chinese: "实际上", level: 13 },
+            { word: "adapt", phonetic: "/əˈdæpt/", chinese: "适应", level: 13 },
+            { word: "adaptation", phonetic: "/ˌædæpˈteɪʃn/", chinese: "适应", level: 13 },
+            { word: "add", phonetic: "/æd/", chinese: "添加", level: 13 },
+            
+            { word: "addition", phonetic: "/əˈdɪʃn/", chinese: "添加", level: 13 },
+            { word: "additional", phonetic: "/əˈdɪʃənl/", chinese: "额外的", level: 13 },
+            { word: "address", phonetic: "/əˈdres/", chinese: "地址", level: 13 },
+            { word: "adequate", phonetic: "/ˈædɪkwət/", chinese: "足够的", level: 13 },
+            { word: "adjust", phonetic: "/əˈdʒʌst/", chinese: "调整", level: 13 },
+            { word: "adjustment", phonetic: "/əˈdʒʌstmənt/", chinese: "调整", level: 13 },
+            { word: "administration", phonetic: "/ədˌmɪnɪˈstreɪʃn/", chinese: "管理", level: 13 },
+            { word: "admire", phonetic: "/ədˈmaɪər/", chinese: "钦佩", level: 13 },
+            { word: "admission", phonetic: "/ədˈmɪʃn/", chinese: "入场费", level: 13 },
+            { word: "admit", phonetic: "/ədˈmɪt/", chinese: "承认", level: 13 },
+            
+            { word: "adopt", phonetic: "/əˈdɒpt/", chinese: "采用", level: 13 },
+            { word: "adult", phonetic: "/əˈdʌlt/", chinese: "成年人", level: 13 },
+            { word: "advance", phonetic: "/ədˈvæns/", chinese: "前进", level: 13 },
+            { word: "advanced", phonetic: "/ədˈvænst/", chinese: "先进的", level: 13 },
+            { word: "advantage", phonetic: "/ədˈvæntɪdʒ/", chinese: "优点", level: 13 },
+            { word: "adventure", phonetic: "/ədˈventʃər/", chinese: "冒险", level: 13 },
+            { word: "advertise", phonetic: "/ˈædvərtaɪz/", chinese: "做广告", level: 13 },
+            { word: "advertisement", phonetic: "/ˌædvərˈtaɪzmənt/", chinese: "广告", level: 13 },
+            { word: "advice", phonetic: "/ədˈvaɪs/", chinese: "建议", level: 13 },
+            { word: "advise", phonetic: "/ədˈvaɪz/", chinese: "建议", level: 13 },
+
+            // 高中进阶 (Level 17-18) - 60词
+            { word: "affair", phonetic: "/əˈfer/", chinese: "事件", level: 14 },
+            { word: "affect", phonetic: "/əˈfekt/", chinese: "影响", level: 14 },
+            { word: "affection", phonetic: "/əˈfekʃn/", chinese: "喜爱", level: 14 },
+            { word: "afford", phonetic: "/əˈfɔːrd/", chinese: "负担得起", level: 14 },
+            { word: "afraid", phonetic: "/əˈfreɪd/", chinese: "害怕的", level: 14 },
+            { word: "after", phonetic: "/ˈæftər/", chinese: "在...之后", level: 14 },
+            { word: "afternoon", phonetic: "/ˌæftərˈnuːn/", chinese: "下午", level: 14 },
+            { word: "afterward", phonetic: "/ˈæftərwərd/", chinese: "之后", level: 14 },
+            { word: "again", phonetic: "/əˈɡen/", chinese: "再次", level: 14 },
+            { word: "against", phonetic: "/əˈɡenst/", chinese: "反对", level: 14 },
+            
+            { word: "age", phonetic: "/eɪdʒ/", chinese: "年龄", level: 14 },
+            { word: "agency", phonetic: "/ˈeɪdʒənsi/", chinese: "机构", level: 14 },
+            { word: "agenda", phonetic: "/əˈdʒendə/", chinese: "议程", level: 14 },
+            { word: "agent", phonetic: "/ˈeɪdʒənt/", chinese: "代理人", level: 14 },
+            { word: "agree", phonetic: "/əˈɡriː/", chinese: "同意", level: 14 },
+            { word: "agreement", phonetic: "/əˈɡriːmənt/", chinese: "协议", level: 14 },
+            { word: "agriculture", phonetic: "/ˈæɡrɪkʌltʃər/", chinese: "农业", level: 14 },
+            { word: "ahead", phonetic: "/əˈhed/", chinese: "在前面的", level: 14 },
+            { word: "aid", phonetic: "/eɪd/", chinese: "帮助", level: 14 },
+            { word: "aim", phonetic: "/eɪm/", chinese: "目标", level: 14 },
+            
+            { word: "air", phonetic: "/er/", chinese: "空气", level: 14 },
+            { word: "aircraft", phonetic: "/ˈerkræft/", chinese: "飞机", level: 14 },
+            { word: "airline", phonetic: "/ˈerlaɪn/", chinese: "航空公司", level: 14 },
+            { word: "airport", phonetic: "/ˈerpɔːrt/", chinese: "机场", level: 14 },
+            { word: "alarm", phonetic: "/əˈlɑːrm/", chinese: "警报", level: 14 },
+            { word: "album", phonetic: "/ˈælbəm/", chinese: "专辑", level: 14 },
+            { word: "alcohol", phonetic: "/ˈælkəhɔːl/", chinese: "酒精", level: 14 },
+            { word: "alike", phonetic: "/əˈlaɪk/", chinese: "相似的", level: 14 },
+            { word: "alive", phonetic: "/əˈlaɪv/", chinese: "活着的", level: 14 },
+            { word: "all", phonetic: "/ɔːl/", chinese: "全部的", level: 14 },
+            
+            { word: "allow", phonetic: "/əˈlaʊ/", chinese: "允许", level: 14 },
+            { word: "allowance", phonetic: "/əˈlaʊəns/", chinese: "津贴", level: 14 },
+            { word: "almost", phonetic: "/ˈɔːlmoʊst/", chinese: "几乎", level: 14 },
+            { word: "alone", phonetic: "/əˈloʊn/", chinese: "单独的", level: 14 },
+            { word: "along", phonetic: "/əˈlɔːŋ/", chinese: "沿着", level: 14 },
+            { word: "alongside", phonetic: "/əˈlɔːŋsaɪd/", chinese: "在...旁边", level: 14 },
+            { word: "already", phonetic: "/ɔːlˈredi/", chinese: "已经", level: 14 },
+            { word: "also", phonetic: "/ˈɔːlsoʊ/", chinese: "也", level: 14 },
+            { word: "alter", phonetic: "/ˈɔːltər/", chinese: "改变", level: 14 },
+            { word: "alternative", phonetic: "/ɔːlˈtɜːrnətɪv/", chinese: "替代的", level: 14 },
+            
+            { word: "although", phonetic: "/ɔːlˈðoʊ/", chinese: "虽然", level: 14 },
+            { word: "always", phonetic: "/ˈɔːlweɪz/", chinese: "总是", level: 14 },
+            { word: "amaze", phonetic: "/əˈmeɪz/", chinese: "使惊奇", level: 14 },
+            { word: "amazing", phonetic: "/əˈmeɪzɪŋ/", chinese: "惊人的", level: 14 },
+            { word: "ambition", phonetic: "/æmˈbɪʃn/", chinese: "雄心", level: 14 },
+            { word: "ambulance", phonetic: "/ˈæmbjələns/", chinese: "救护车", level: 14 },
+            { word: "among", phonetic: "/əˈmʌŋ/", chinese: "在...之中", level: 14 },
+            { word: "amount", phonetic: "/əˈmaʊnt/", chinese: "数量", level: 14 },
+            { word: "amuse", phonetic: "/əˈmjuːz/", chinese: "使愉快", level: 14 },
+            { word: "ancient", phonetic: "/ˈeɪnʃənt/", chinese: "古代的", level: 14 },
+            
+            { word: "anger", phonetic: "/ˈæŋɡər/", chinese: "愤怒", level: 14 },
+            { word: "angle", phonetic: "/ˈæŋɡl/", chinese: "角度", level: 14 },
+            { word: "angry", phonetic: "/ˈæŋɡri/", chinese: "生气的", level: 14 },
+            { word: "animal", phonetic: "/ˈænɪml/", chinese: "动物", level: 14 },
+            { word: "announce", phonetic: "/əˈnaʊns/", chinese: "宣布", level: 14 },
+            { word: "annoy", phonetic: "/əˈnɔɪ/", chinese: "使烦恼", level: 14 },
+            { word: "annual", phonetic: "/ˈænjuəl/", chinese: "每年的", level: 14 },
+            { word: "another", phonetic: "/əˈnʌðər/", chinese: "另一个", level: 14 },
+            { word: "answer", phonetic: "/ˈænsər/", chinese: "回答", level: 14 },
+            { word: "anticipate", phonetic: "/ænˈtɪsɪpeɪt/", chinese: "预期", level: 14 },
+
+            // 更多词汇补充 (Level 19-20) - 60词
+            { word: "anxiety", phonetic: "/æŋˈzaɪəti/", chinese: "焦虑", level: 15 },
+            { word: "anxious", phonetic: "/ˈæŋkʃəs/", chinese: "焦虑的", level: 15 },
+            { word: "any", phonetic: "/ˈeni/", chinese: "任何", level: 15 },
+            { word: "anybody", phonetic: "/ˈenibɒdi/", chinese: "任何人", level: 15 },
+            { word: "anyone", phonetic: "/ˈeniwʌn/", chinese: "任何人", level: 15 },
+            { word: "anything", phonetic: "/ˈeniθɪŋ/", chinese: "任何事", level: 15 },
+            { word: "anyway", phonetic: "/ˈeniweɪ/", chinese: "无论如何", level: 15 },
+            { word: "anywhere", phonetic: "/ˈeniwer/", chinese: "任何地方", level: 15 },
+            { word: "apart", phonetic: "/əˈpɑːrt/", chinese: "分开地", level: 15 },
+            { word: "apartment", phonetic: "/əˈpɑːrtmənt/", chinese: "公寓", level: 15 },
+            
+            { word: "apologize", phonetic: "/əˈpɒlədʒaɪz/", chinese: "道歉", level: 15 },
+            { word: "apology", phonetic: "/əˈpɒlədʒi/", chinese: "道歉", level: 15 },
+            { word: "apparent", phonetic: "/əˈpærənt/", chinese: "明显的", level: 15 },
+            { word: "appeal", phonetic: "/əˈpiːl/", chinese: "呼吁", level: 15 },
+            { word: "appear", phonetic: "/əˈpɪr/", chinese: "出现", level: 15 },
+            { word: "appearance", phonetic: "/əˈpɪrəns/", chinese: "外表", level: 15 },
+            { word: "appetite", phonetic: "/ˈæpɪtaɪt/", chinese: "食欲", level: 15 },
+            { word: "applaud", phonetic: "/əˈplɔːd/", chinese: "鼓掌", level: 15 },
+            { word: "apple", phonetic: "/ˈæpl/", chinese: "苹果", level: 15 },
+            { word: "application", phonetic: "/ˌæplɪˈkeɪʃn/", chinese: "申请", level: 15 },
+            
+            { word: "apply", phonetic: "/əˈplaɪ/", chinese: "申请", level: 15 },
+            { word: "appoint", phonetic: "/əˈpɔɪnt/", chinese: "任命", level: 15 },
+            { word: "appointment", phonetic: "/əˈpɔɪntmənt/", chinese: "预约", level: 15 },
+            { word: "appreciate", phonetic: "/əˈpriːʃieɪt/", chinese: "感激", level: 15 },
+            { word: "approach", phonetic: "/əˈproʊtʃ/", chinese: "接近", level: 15 },
+            { word: "appropriate", phonetic: "/əˈproʊpriət/", chinese: "适当的", level: 15 },
+            { word: "approve", phonetic: "/əˈpruːv/", chinese: "批准", level: 15 },
+            { word: "approximate", phonetic: "/əˈprɒksɪmət/", chinese: "大约的", level: 15 },
+            { word: "architect", phonetic: "/ˈɑːrkɪtekt/", chinese: "建筑师", level: 15 },
+            { word: "architecture", phonetic: "/ˈɑːrkɪtektʃər/", chinese: "建筑", level: 15 },
+            
+            { word: "area", phonetic: "/ˈeriə/", chinese: "地区", level: 15 },
+            { word: "argue", phonetic: "/ˈɑːrɡjuː/", chinese: "争论", level: 15 },
+            { word: "argument", phonetic: "/ˈɑːrɡjumənt/", chinese: "争论", level: 15 },
+            { word: "arise", phonetic: "/əˈraɪz/", chinese: "出现", level: 15 },
+            { word: "arm", phonetic: "/ɑːrm/", chinese: "手臂", level: 15 },
+            { word: "army", phonetic: "/ˈɑːrmi/", chinese: "军队", level: 15 },
+            { word: "around", phonetic: "/əˈraʊnd/", chinese: "在周围", level: 15 },
+            { word: "arrange", phonetic: "/əˈreɪndʒ/", chinese: "安排", level: 15 },
+            { word: "arrangement", phonetic: "/əˈreɪndʒmənt/", chinese: "安排", level: 15 },
+            { word: "arrest", phonetic: "/əˈrest/", chinese: "逮捕", level: 15 },
+            
+            { word: "arrival", phonetic: "/əˈraɪvl/", chinese: "到达", level: 15 },
+            { word: "arrive", phonetic: "/əˈraɪv/", chinese: "到达", level: 15 },
+            { word: "arrow", phonetic: "/ˈæroʊ/", chinese: "箭", level: 15 },
+            { word: "art", phonetic: "/ɑːrt/", chinese: "艺术", level: 15 },
+            { word: "article", phonetic: "/ˈɑːrtɪkl/", chinese: "文章", level: 15 },
+            { word: "artificial", phonetic: "/ˌɑːrtɪˈfɪʃl/", chinese: "人工的", level: 15 },
+            { word: "artist", phonetic: "/ˈɑːrtɪst/", chinese: "艺术家", level: 15 },
+            { word: "artistic", phonetic: "/ɑːrˈtɪstɪk/", chinese: "艺术的", level: 15 },
+            { word: "as", phonetic: "/æz/", chinese: "作为", level: 15 },
+            { word: "ashamed", phonetic: "/əˈʃeɪmd/", chinese: "羞耻的", level: 15 },
+            
+            { word: "aside", phonetic: "/əˈsaɪd/", chinese: "在一边", level: 15 },
+            { word: "ask", phonetic: "/æsk/", chinese: "问", level: 15 },
+            { word: "asleep", phonetic: "/əˈsliːp/", chinese: "睡着的", level: 15 },
+            { word: "aspect", phonetic: "/ˈæspekt/", chinese: "方面", level: 15 },
+            { word: "assemble", phonetic: "/əˈsembl/", chinese: "集合", level: 15 },
+            { word: "assert", phonetic: "/əˈsɜːrt/", chinese: "断言", level: 15 },
+            { word: "assess", phonetic: "/əˈses/", chinese: "评估", level: 15 },
+            { word: "assign", phonetic: "/əˈsaɪn/", chinese: "分配", level: 15 },
+            { word: "assist", phonetic: "/əˈsɪst/", chinese: "协助", level: 15 },
+            { word: "assistance", phonetic: "/əˈsɪstəns/", chinese: "协助", level: 15 },
+
+            // 最后补充 (Level 21-22) - 60词
+            { word: "associate", phonetic: "/əˈsoʊʃieɪt/", chinese: "同事", level: 16 },
+            { word: "association", phonetic: "/əˌsoʊsiˈeɪʃn/", chinese: "协会", level: 16 },
+            { word: "assume", phonetic: "/əˈsuːm/", chinese: "假设", level: 16 },
+            { word: "assure", phonetic: "/əˈʃʊr/", chinese: "确保", level: 16 },
+            { word: "astonish", phonetic: "/əˈstɒnɪʃ/", chinese: "使惊讶", level: 16 },
+            { word: "athlete", phonetic: "/ˈæθliːt/", chinese: "运动员", level: 16 },
+            { word: "atmosphere", phonetic: "/ˈætməsfɪr/", chinese: "大气层", level: 16 },
+            { word: "attach", phonetic: "/əˈtætʃ/", chinese: "附上", level: 16 },
+            { word: "attack", phonetic: "/əˈtæk/", chinese: "攻击", level: 16 },
+            { word: "attempt", phonetic: "/əˈtempt/", chinese: "尝试", level: 16 },
+            
+            { word: "attend", phonetic: "/əˈtend/", chinese: "参加", level: 16 },
+            { word: "attention", phonetic: "/əˈtenʃn/", chinese: "注意力", level: 16 },
+            { word: "attitude", phonetic: "/ˈætɪtuːd/", chinese: "态度", level: 16 },
+            { word: "attorney", phonetic: "/əˈtɜːrni/", chinese: "律师", level: 16 },
+            { word: "attract", phonetic: "/əˈtrækt/", chinese: "吸引", level: 16 },
+            { word: "attraction", phonetic: "/əˈtrækʃn/", chinese: "吸引力", level: 16 },
+            { word: "attractive", phonetic: "/əˈtræktɪv/", chinese: "有吸引力的", level: 16 },
+            { word: "audience", phonetic: "/ˈɔːdiəns/", chinese: "观众", level: 16 },
+            { word: "author", phonetic: "/ˈɔːθər/", chinese: "作者", level: 16 },
+            { word: "authority", phonetic: "/əˈθɔːrəti/", chinese: "权威", level: 16 },
+            
+            { word: "automatic", phonetic: "/ˌɔːtəˈmætɪk/", chinese: "自动的", level: 16 },
+            { word: "available", phonetic: "/əˈveɪləbl/", chinese: "可用的", level: 16 },
+            { word: "average", phonetic: "/ˈævərɪdʒ/", chinese: "平均的", level: 16 },
+            { word: "avoid", phonetic: "/əˈvɔɪd/", chinese: "避免", level: 16 },
+            { word: "awake", phonetic: "/əˈweɪk/", chinese: "醒着的", level: 16 },
+            { word: "award", phonetic: "/əˈwɔːrd/", chinese: "奖项", level: 16 },
+            { word: "aware", phonetic: "/əˈwer/", chinese: "意识到的", level: 16 },
+            { word: "away", phonetic: "/əˈweɪ/", chinese: "离开", level: 16 },
+            { word: "awful", phonetic: "/ˈɔːfl/", chinese: "糟糕的", level: 16 },
+            { word: "awkward", phonetic: "/ˈɔːkwərd/", chinese: "尴尬的", level: 16 },
+            
+            { word: "bachelor", phonetic: "/ˈbætʃələr/", chinese: "学士", level: 16 },
+            { word: "background", phonetic: "/ˈbækɡraʊnd/", chinese: "背景", level: 16 },
+            { word: "backward", phonetic: "/ˈbækwərd/", chinese: "向后的", level: 16 },
+            { word: "bacteria", phonetic: "/bækˈtɪriə/", chinese: "细菌", level: 16 },
+            { word: "balance", phonetic: "/ˈbæləns/", chinese: "平衡", level: 16 },
+            { word: "balcony", phonetic: "/ˈbælkəni/", chinese: "阳台", level: 16 },
+            { word: "ban", phonetic: "/bæn/", chinese: "禁止", level: 16 },
+            { word: "band", phonetic: "/bænd/", chinese: "乐队", level: 16 },
+            { word: "bank", phonetic: "/bæŋk/", chinese: "银行", level: 16 },
+            { word: "bar", phonetic: "/bɑːr/", chinese: "酒吧", level: 16 },
+            
+            { word: "barrier", phonetic: "/ˈbæriər/", chinese: "障碍", level: 16 },
+            { word: "base", phonetic: "/beɪs/", chinese: "基础", level: 16 },
+            { word: "baseball", phonetic: "/ˈbeɪsbɔːl/", chinese: "棒球", level: 16 },
+            { word: "basement", phonetic: "/ˈbeɪsmənt/", chinese: "地下室", level: 16 },
+            { word: "basic", phonetic: "/ˈbeɪsɪk/", chinese: "基本的", level: 16 },
+            { word: "basically", phonetic: "/ˈbeɪsɪkli/", chinese: "基本上", level: 16 },
+            { word: "basis", phonetic: "/ˈbeɪsɪs/", chinese: "基础", level: 16 },
+            { word: "basket", phonetic: "/ˈbæskɪt/", chinese: "篮子", level: 16 },
+            { word: "basketball", phonetic: "/ˈbæskɪtbɔːl/", chinese: "篮球", level: 16 },
+            { word: "bathroom", phonetic: "/ˈbæθruːm/", chinese: "浴室", level: 16 },
+
+            // 额外补充词汇 (Level 23-25) - 60词
+            { word: "battery", phonetic: "/ˈbætəri/", chinese: "电池", level: 17 },
+            { word: "battle", phonetic: "/ˈbætl/", chinese: "战斗", level: 17 },
+            { word: "bay", phonetic: "/beɪ/", chinese: "海湾", level: 17 },
+            { word: "beach", phonetic: "/biːtʃ/", chinese: "海滩", level: 17 },
+            { word: "bear", phonetic: "/ber/", chinese: "熊", level: 17 },
+            { word: "beat", phonetic: "/biːt/", chinese: "打败", level: 17 },
+            { word: "beautiful", phonetic: "/ˈbjuːtɪfl/", chinese: "美丽的", level: 17 },
+            { word: "beauty", phonetic: "/ˈbjuːti/", chinese: "美丽", level: 17 },
+            { word: "because", phonetic: "/bɪˈkɔːz/", chinese: "因为", level: 17 },
+            { word: "become", phonetic: "/bɪˈkʌm/", chinese: "成为", level: 17 },
+            
+            { word: "bed", phonetic: "/bed/", chinese: "床", level: 17 },
+            { word: "bedroom", phonetic: "/ˈbedruːm/", chinese: "卧室", level: 17 },
+            { word: "beef", phonetic: "/biːf/", chinese: "牛肉", level: 17 },
+            { word: "beer", phonetic: "/bɪr/", chinese: "啤酒", level: 17 },
+            { word: "before", phonetic: "/bɪˈfɔːr/", chinese: "在...之前", level: 17 },
+            { word: "beg", phonetic: "/beɡ/", chinese: "乞求", level: 17 },
+            { word: "begin", phonetic: "/bɪˈɡɪn/", chinese: "开始", level: 17 },
+            { word: "beginning", phonetic: "/bɪˈɡɪnɪŋ/", chinese: "开始", level: 17 },
+            { word: "behalf", phonetic: "/bɪˈhæf/", chinese: "代表", level: 17 },
+            { word: "behave", phonetic: "/bɪˈheɪv/", chinese: "表现", level: 17 },
+            
+            { word: "behavior", phonetic: "/bɪˈheɪvjər/", chinese: "行为", level: 17 },
+            { word: "behind", phonetic: "/bɪˈhaɪnd/", chinese: "在...后面", level: 17 },
+            { word: "belief", phonetic: "/bɪˈliːf/", chinese: "信念", level: 17 },
+            { word: "believe", phonetic: "/bɪˈliːv/", chinese: "相信", level: 17 },
+            { word: "bell", phonetic: "/bel/", chinese: "钟", level: 17 },
+            { word: "belong", phonetic: "/bɪˈlɔːŋ/", chinese: "属于", level: 17 },
+            { word: "below", phonetic: "/bɪˈloʊ/", chinese: "在...下面", level: 17 },
+            { word: "belt", phonetic: "/belt/", chinese: "腰带", level: 17 },
+            { word: "bench", phonetic: "/bentʃ/", chinese: "长凳", level: 17 },
+            { word: "bend", phonetic: "/bend/", chinese: "弯曲", level: 17 },
+            
+            { word: "beneath", phonetic: "/bɪˈniːθ/", chinese: "在...下方", level: 17 },
+            { word: "benefit", phonetic: "/ˈbenɪfɪt/", chinese: "利益", level: 17 },
+            { word: "beside", phonetic: "/bɪˈsaɪd/", chinese: "在...旁边", level: 17 },
+            { word: "besides", phonetic: "/bɪˈsaɪdz/", chinese: "此外", level: 17 },
+            { word: "best", phonetic: "/best/", chinese: "最好的", level: 17 },
+            { word: "better", phonetic: "/ˈbetər/", chinese: "更好的", level: 17 },
+            { word: "between", phonetic: "/bɪˈtwiːn/", chinese: "在...之间", level: 17 },
+            { word: "beyond", phonetic: "/bɪˈjɒnd/", chinese: "超越", level: 17 },
+            { word: "bicycle", phonetic: "/ˈbaɪsɪkl/", chinese: "自行车", level: 17 },
+            { word: "bid", phonetic: "/bɪd/", chinese: "出价", level: 17 },
+            
+            { word: "bill", phonetic: "/bɪl/", chinese: "账单", level: 17 },
+            { word: "billion", phonetic: "/ˈbɪljən/", chinese: "十亿", level: 17 },
+            { word: "biology", phonetic: "/baɪˈɒlədʒi/", chinese: "生物学", level: 17 },
+            { word: "bird", phonetic: "/bɜːrd/", chinese: "鸟", level: 17 },
+            { word: "birth", phonetic: "/bɜːrθ/", chinese: "出生", level: 17 },
+            { word: "birthday", phonetic: "/ˈbɜːrθdeɪ/", chinese: "生日", level: 17 },
+            { word: "bit", phonetic: "/bɪt/", chinese: "一点", level: 17 },
+            { word: "bite", phonetic: "/baɪt/", chinese: "咬", level: 17 },
+            { word: "bitter", phonetic: "/ˈbɪtər/", chinese: "苦的", level: 17 },
+            { word: "black", phonetic: "/blæk/", chinese: "黑色的", level: 17 },
+            
+            { word: "blackboard", phonetic: "/ˈblækbɔːrd/", chinese: "黑板", level: 17 },
+            { word: "blade", phonetic: "/bleɪd/", chinese: "刀片", level: 17 },
+            { word: "blame", phonetic: "/bleɪm/", chinese: "责备", level: 17 },
+            { word: "blank", phonetic: "/blæŋk/", chinese: "空白的", level: 17 },
+            { word: "blanket", phonetic: "/ˈblæŋkɪt/", chinese: "毯子", level: 17 },
+            { word: "blast", phonetic: "/blæst/", chinese: "爆炸", level: 17 },
+            { word: "blend", phonetic: "/blend/", chinese: "混合", level: 17 },
+            { word: "bless", phonetic: "/bles/", chinese: "祝福", level: 17 },
+            { word: "blind", phonetic: "/blaɪnd/", chinese: "失明的", level: 17 },
+            { word: "block", phonetic: "/blɒk/", chinese: "块", level: 17 },
+        ];
+
+        // 按10个一组分组
+        const groupedWords = [];
+        for (let i = 0; i < wordData.length; i += 10) {
+            groupedWords.push(wordData.slice(i, i + 10));
+        }
+
+        // 状态
+        let currentGroupIndex = 0;
+        let currentWords = [];
+        let learnedGroups = new Set();
+        let unfamiliarWords = [];
+        let learnedWordsSet = new Set();
+        
+        // 单词点击状态：0-未点击 1-发音 2-显示中文 3-只发音
+        let wordStates = [];
+
+        let testQuestions = [];
+        let currentTestIndex = 0;
+        let testScore = 0;
+        let testAnswered = false;
+
+        const STORAGE_KEY = 'englishWordLearning_progress_v2';
+
+        function saveProgress() {
+            const data = {
+                currentGroupIndex,
+                learnedGroups: Array.from(learnedGroups),
+                unfamiliarWords,
+                learnedWords: Array.from(learnedWordsSet),
+                lastUpdate: Date.now()
+            };
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        }
+
+        function loadProgress() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const data = JSON.parse(saved);
+                    currentGroupIndex = data.currentGroupIndex || 0;
+                    learnedGroups = new Set(data.learnedGroups || []);
+                    unfamiliarWords = data.unfamiliarWords || [];
+                    learnedWordsSet = new Set(data.learnedWords || []);
+                    return true;
+                }
+            } catch (e) {
+                console.error('加载进度失败:', e);
+            }
+            return false;
+        }
+
+        function clearProgress() {
+            if (confirm('确定要清除所有学习进度吗？此操作不可恢复！')) {
+                localStorage.removeItem(STORAGE_KEY);
+                currentGroupIndex = 0;
+                learnedGroups = new Set();
+                unfamiliarWords = [];
+                learnedWordsSet = new Set();
+                updateStats();
+                alert('进度已清除！');
+            }
+        }
+
+        function init() {
+            loadProgress();
+            updateStats();
+        }
+
+        function updateStats() {
+            document.getElementById('totalWords').textContent = learnedWordsSet.size;
+            document.getElementById('totalGroups').textContent = learnedGroups.size;
+            document.getElementById('unfamiliarCount').textContent = unfamiliarWords.length;
+            
+            const percent = Math.round((learnedWordsSet.size / wordData.length) * 100);
+            document.getElementById('learnedPercent').textContent = percent + '%';
+        }
+
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+        }
+
+        function startNewGroup() {
+            if (currentGroupIndex >= groupedWords.length) {
+                alert('已学完所有单词！');
+                return;
+            }
+            currentWords = [...groupedWords[currentGroupIndex]];
+            wordStates = new Array(currentWords.length).fill(0);
+            showLearningScreen();
+            renderWords();
+        }
+
+        function showLearningScreen() {
+            showScreen('learningScreen');
+            document.getElementById('groupTitle').textContent = `第 ${currentGroupIndex + 1} 组 / 共 ${groupedWords.length} 组`;
+        }
+
+        function renderWords() {
+            const list = document.getElementById('wordsList');
+            const learnedCount = currentWords.filter(w => learnedWordsSet.has(w.word)).length;
+            document.getElementById('groupProgress').textContent = `${learnedCount}/${currentWords.length}`;
+            
+            list.innerHTML = currentWords.map((word, index) => {
+                const isUnfamiliar = unfamiliarWords.find(u => u.word === word.word);
+                const state = wordStates[index] || 0;
+                
+                let rowClass = '';
+                if (state === 1) rowClass = 'playing';
+                else if (state === 2) rowClass = 'show-meaning';
+                else if (state === 3) rowClass = 'speak-only';
+                
+                if (isUnfamiliar) rowClass += ' unfamiliar';
+                
+                return `
+                    <div class="word-row ${rowClass}" onclick="handleWordClick(${index}, event)">
+                        <div class="word-number">${index + 1}</div>
+                        <span class="word-english">${word.word}</span>
+                        <span class="word-phonetic">${word.phonetic}</span>
+                        <span class="word-chinese ${state >= 2 ? 'visible' : ''}" id="meaning-${index}">${word.chinese}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function handleWordClick(index, event) {
+            const word = currentWords[index];
+            const row = event.currentTarget;
+            const meaningEl = document.getElementById(`meaning-${index}`);
+            
+            // 播放发音
+            playSound(word.word);
+            row.classList.add('playing');
+            setTimeout(() => {
+                row.classList.remove('playing');
+                if (wordStates[index] === 1) row.classList.add('playing');
+                else if (wordStates[index] === 2) row.classList.add('show-meaning');
+                else if (wordStates[index] === 3) row.classList.add('speak-only');
+            }, 500);
+            
+            // 状态切换：0->1->2->3->1
+            if (wordStates[index] === 0) {
+                wordStates[index] = 1;
+                learnedWordsSet.add(word.word);
+            } else if (wordStates[index] === 1) {
+                wordStates[index] = 2;
+                meaningEl.classList.add('visible');
+                row.classList.remove('playing');
+                row.classList.add('show-meaning');
+            } else if (wordStates[index] === 2) {
+                wordStates[index] = 3;
+                meaningEl.classList.remove('visible');
+                row.classList.remove('show-meaning');
+                row.classList.add('speak-only');
+            } else if (wordStates[index] === 3) {
+                wordStates[index] = 1;
+                row.classList.remove('speak-only');
+                row.classList.add('playing');
+            }
+            
+            // 按住Shift标记不熟悉
+            if (event.shiftKey) {
+                markUnfamiliar(word);
+            }
+            
+            const learnedCount = currentWords.filter(w => learnedWordsSet.has(w.word)).length;
+            document.getElementById('groupProgress').textContent = `${learnedCount}/${currentWords.length}`;
+            saveProgress();
+        }
+
+        function playSound(word) {
+            if ('speechSynthesis' in window) {
+                const utterance = new SpeechSynthesisUtterance(word);
+                utterance.lang = 'en-US';
+                utterance.rate = 0.8;
+                speechSynthesis.speak(utterance);
+            }
+        }
+
+        function markUnfamiliar(word) {
+            let existing = unfamiliarWords.find(u => u.word === word.word);
+            if (!existing) {
+                existing = { word: word.word, chinese: word.chinese };
+                unfamiliarWords.push(existing);
+            }
+            renderWords();
+            updateStats();
+            saveProgress();
+        }
+
+        function shuffleAndLearn() {
+            for (let i = currentWords.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [currentWords[i], currentWords[j]] = [currentWords[j], currentWords[i]];
+                [wordStates[i], wordStates[j]] = [wordStates[j], wordStates[i]];
+            }
+            wordStates = new Array(currentWords.length).fill(0);
+            renderWords();
+        }
+
+        function finishGroup() {
+            currentWords.forEach(word => learnedWordsSet.add(word.word));
+            learnedGroups.add(currentGroupIndex);
+            currentGroupIndex++;
+            updateStats();
+            saveProgress();
+            showResult();
+        }
+
+        function showResult() {
+            showScreen('resultScreen');
+            document.getElementById('learnedWords').textContent = learnedWordsSet.size;
+            document.getElementById('unfamiliarWords').textContent = unfamiliarWords.length;
+            
+            const section = document.getElementById('unfamiliarSection');
+            const list = document.getElementById('unfamiliarList');
+            
+            if (unfamiliarWords.length > 0) {
+                section.classList.add('show');
+                list.innerHTML = unfamiliarWords.map(u => `
+                    <div class="unfamiliar-item">
+                        <span class="unfamiliar-word">${u.word}</span>
+                        <span class="unfamiliar-meaning">${u.chinese}</span>
+                    </div>
+                `).join('');
+            } else {
+                section.classList.remove('show');
+            }
+        }
+
+        function reviewUnfamiliar() {
+            if (unfamiliarWords.length === 0) {
+                alert('没有需要复习的单词！');
+                return;
+            }
+            currentWords = unfamiliarWords.map(u => ({
+                word: u.word,
+                phonetic: getPhonetic(u.word),
+                chinese: u.chinese,
+                level: 5
+            }));
+            wordStates = new Array(currentWords.length).fill(0);
+            showLearningScreen();
+            document.getElementById('groupTitle').textContent = '不熟悉单词复习';
+            renderWords();
+        }
+
+        function getPhonetic(word) {
+            const found = wordData.find(w => w.word === word);
+            return found ? found.phonetic : '';
+        }
+
+        function showReviewOptions() {
+            if (learnedGroups.size === 0) {
+                alert('请先学习至少一组单词！');
+                return;
+            }
+            
+            showScreen('reviewScreen');
+            
+            const container = document.getElementById('groupCheckboxes');
+            const learnedArray = Array.from(learnedGroups).sort((a, b) => a - b);
+            
+            container.innerHTML = learnedArray.map(groupIndex => `
+                <input type="checkbox" class="group-checkbox" id="group-${groupIndex}" value="${groupIndex}" checked>
+                <label class="group-checkbox-label" for="group-${groupIndex}">第 ${groupIndex + 1} 组</label>
+            `).join('');
+            
+            document.getElementById('reviewInfo').innerHTML = `
+                <h3>已学习 ${learnedGroups.size} 组</h3>
+                <p>勾选要复习的组（可多选）</p>
+            `;
+        }
+
+        function toggleSelectAll() {
+            const checkboxes = document.querySelectorAll('.group-checkbox');
+            const allChecked = Array.from(checkboxes).every(cb => cb.checked);
+            checkboxes.forEach(cb => cb.checked = !allChecked);
+        }
+
+        function startReview() {
+            const checkboxes = document.querySelectorAll('.group-checkbox:checked');
+            const selectedGroups = Array.from(checkboxes).map(cb => parseInt(cb.value));
+            
+            if (selectedGroups.length === 0) {
+                alert('请至少选择一组！');
+                return;
+            }
+            
+            currentWords = [];
+            selectedGroups.forEach(groupIndex => {
+                if (groupedWords[groupIndex]) {
+                    currentWords.push(...groupedWords[groupIndex]);
+                }
+            });
+            
+            if (currentWords.length === 0) {
+                alert('没有可复习的内容！');
+                return;
+            }
+            
+            // 打乱顺序
+            for (let i = currentWords.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [currentWords[i], currentWords[j]] = [currentWords[j], currentWords[i]];
+            }
+            wordStates = new Array(currentWords.length).fill(0);
+            
+            showLearningScreen();
+            const groupText = selectedGroups.length === 1 
+                ? `第 ${selectedGroups[0] + 1} 组复习` 
+                : `${selectedGroups.length} 组复习`;
+            document.getElementById('groupTitle').textContent = groupText;
+            renderWords();
+        }
+
+        function startTest() {
+            if (learnedWordsSet.size < 4) {
+                alert('请至少学习4个单词后再进行测试！');
+                return;
+            }
+            
+            testQuestions = [];
+            const learnedList = wordData.filter(w => learnedWordsSet.has(w.word));
+            const questionCount = Math.min(10, learnedList.length);
+            
+            for (let i = 0; i < questionCount; i++) {
+                const correctWord = learnedList[Math.floor(Math.random() * learnedList.length)];
+                
+                const wrongOptions = [];
+                const allWords = wordData.filter(w => w.word !== correctWord.word);
+                while (wrongOptions.length < 3) {
+                    const randomWord = allWords[Math.floor(Math.random() * allWords.length)];
+                    if (!wrongOptions.includes(randomWord.chinese) && randomWord.chinese !== correctWord.chinese) {
+                        wrongOptions.push(randomWord.chinese);
+                    }
+                }
+                
+                const options = [correctWord.chinese, ...wrongOptions].sort(() => Math.random() - 0.5);
+                
+                testQuestions.push({
+                    word: correctWord.word,
+                    phonetic: correctWord.phonetic,
+                    correct: correctWord.chinese,
+                    options: options
+                });
+            }
+            
+            currentTestIndex = 0;
+            testScore = 0;
+            showScreen('testScreen');
+            displayTestQuestion();
+        }
+
+        function displayTestQuestion() {
+            const question = testQuestions[currentTestIndex];
+            
+            document.getElementById('testProgress').textContent = `题目 ${currentTestIndex + 1}/${testQuestions.length}`;
+            document.getElementById('testScore').textContent = `得分: ${testScore}`;
+            
+            const display = document.getElementById('testWordDisplay');
+            display.classList.remove('playing');
+            display.querySelector('.test-word-text').textContent = '点击播放';
+            display.querySelector('.test-word-hint').textContent = '点击播放发音';
+            
+            const container = document.getElementById('testOptions');
+            container.innerHTML = question.options.map(opt => `
+                <button class="btn btn-secondary test-option" onclick="selectAnswer('${opt}')">
+                    ${opt}
+                </button>
+            `).join('');
+            
+            testAnswered = false;
+        }
+
+        function playTestSound() {
+            const word = testQuestions[currentTestIndex].word;
+            const display = document.getElementById('testWordDisplay');
+            display.classList.add('playing');
+            
+            if ('speechSynthesis' in window) {
+                const utterance = new SpeechSynthesisUtterance(word);
+                utterance.lang = 'en-US';
+                utterance.rate = 0.8;
+                utterance.onend = () => display.classList.remove('playing');
+                speechSynthesis.speak(utterance);
+            }
+        }
+
+        function selectAnswer(answer) {
+            if (testAnswered) return;
+            testAnswered = true;
+            
+            const question = testQuestions[currentTestIndex];
+            const isCorrect = answer === question.correct;
+            const buttons = document.querySelectorAll('.test-option');
+            
+            buttons.forEach(btn => {
+                if (btn.textContent === question.correct) {
+                    btn.classList.add('correct');
+                } else if (btn.textContent === answer && !isCorrect) {
+                    btn.classList.add('wrong');
+                }
+                btn.disabled = true;
+            });
+            
+            if (isCorrect) {
+                testScore += 10;
+                document.getElementById('testScore').textContent = `得分: ${testScore}`;
+            }
+            
+            learnedWordsSet.add(question.word);
+            saveProgress();
+            
+            setTimeout(() => {
+                if (currentTestIndex < testQuestions.length - 1) {
+                    currentTestIndex++;
+                    displayTestQuestion();
+                } else {
+                    showTestResult();
+                }
+            }, 1000);
+        }
+
+        function showTestResult() {
+            showScreen('testResultScreen');
+            document.getElementById('testScoreResult').textContent = testScore;
+            document.getElementById('testCorrect').textContent = testScore / 10;
+            
+            const icon = document.getElementById('testResultIcon');
+            const title = document.getElementById('testResultTitle');
+            
+            if (testScore >= 80) {
+                icon.textContent = '🏆';
+                title.textContent = '太棒了！';
+            } else if (testScore >= 60) {
+                icon.textContent = '👍';
+                title.textContent = '不错哦！';
+            } else {
+                icon.textContent = '💪';
+                title.textContent = '继续加油！';
+            }
+            
+            updateStats();
+        }
+
+        function goHome() {
+            showScreen('homeScreen');
+            updateStats();
+        }
+
+        // 下载文件到本地
+        function downloadFile() {
+            const htmlContent = document.documentElement.outerHTML;
+            const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = '英语单词学习.html';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            alert('文件已下载！\n\n📤 发送到其他设备：\n• 通过微信/QQ/邮件发送文件\n• 在手机/平板/其他电脑用浏览器打开\n\n⚠️ 注意：学习进度保存在浏览器中，换设备后进度不会同步');
+        }
+
+        // 显示部署教程
+        function showShareGuide() {
+            const guide = `🌐 部署到网上，随时随地访问
+
+━━━━━━━━━━━━━━━━━━━━━━━━
+
+方法一：GitHub Pages（免费）
+
+1. 注册 GitHub 账号 (github.com)
+2. 创建新仓库，如：english-words
+3. 点击 Add file → Upload files
+4. 上传下载的 HTML 文件
+5. Settings → Pages → Source: main
+6. 等待几秒，获得网址：
+   https://你的用户名.github.io/仓库名
+
+━━━━━━━━━━━━━━━━━━━━━━━━
+
+方法二：Netlify（更简单）
+
+1. 访问 netlify.com 注册登录
+2. 直接把 HTML 文件拖入页面
+3. 自动生成网址，可自定义
+4. 例如：你的名字-单词学习.netlify.app
+
+━━━━━━━━━━━━━━━━━━━━━━━━
+
+方法三：Vercel（推荐）
+
+1. 访问 vercel.com 注册登录
+2. 导入文件或拖拽上传
+3. 一键部署，获得永久网址
+
+━━━━━━━━━━━━━━━━━━━━━━━━
+
+📱 手机使用技巧：
+• 添加到主屏幕，像APP一样使用
+• Safari：分享 → 添加到主屏幕
+• Chrome：菜单 → 添加到主屏幕
+
+━━━━━━━━━━━━━━━━━━━━━━━━
+
+⚠️ 提示：进度保存在浏览器本地，
+换设备或清除浏览器数据会丢失进度`;
+            
+            alert(guide);
+        }
+
+        init();
+    </script>
+</body>
+</html>
